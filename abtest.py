@@ -1,4 +1,5 @@
 import math
+import sys
 from statistics import NormalDist
 
 import pandas as pd
@@ -61,3 +62,65 @@ def test_groups(df):
         int(a["converted"].sum()), len(a),
         int(b["converted"].sum()), len(b),
     )
+
+
+# AI-assisted (Claude), checked by me
+def revenue_test(df):
+    a = df[df["group"] == "A"]["revenue"]
+    b = df[df["group"] == "B"]["revenue"]
+    result = stats.ttest_ind(b, a, equal_var=False)   # Welch's t-test
+    return {
+        "mean_a": round(a.mean(), 2),
+        "mean_b": round(b.mean(), 2),
+        "t": round(result.statistic, 3),
+        "p_value": round(result.pvalue, 4),
+    }
+
+
+# AI-assisted (Claude), checked by me
+def segment_report(df, by="device"):
+    segments = sorted(df[by].unique())
+    k = len(segments)
+    rows = {}
+    for seg in segments:
+        sub = df[df[by] == seg]
+        a = sub[sub["group"] == "A"]
+        b = sub[sub["group"] == "B"]
+        res = proportion_test(
+            int(a["converted"].sum()), len(a),
+            int(b["converted"].sum()), len(b),
+        )
+        rows[seg] = {
+            "users_a": len(a),
+            "users_b": len(b),
+            "rate_a_pct": round(res["rate_a"] * 100, 2),
+            "rate_b_pct": round(res["rate_b"] * 100, 2),
+            "diff_pts": round(res["diff"] * 100, 2),
+            "p_value": res["p_value"],
+            "p_bonferroni": round(min(1, res["p_value"] * k), 4),
+        }
+    return pd.DataFrame.from_dict(rows, orient="index")
+
+
+# AI-assisted (Claude), checked by me
+def main(argv=None):
+    df = load_experiment()
+    n_a = int((df["group"] == "A").sum())
+    n_b = int((df["group"] == "B").sum())
+    print(f"Users: A {n_a}, B {n_b} (SRM p-value {srm_check(n_a, n_b):.4f})")
+    print(f"Needed per group for a 0.8-point lift from 4%: {sample_size_per_group(0.04, 0.008)}")
+    r = test_groups(df)
+    print(f"Conversion: A {r['rate_a'] * 100:.2f}%, B {r['rate_b'] * 100:.2f}%, "
+          f"lift {r['diff'] * 100:+.2f} points "
+          f"(95% CI {r['ci_low'] * 100:+.2f} to {r['ci_high'] * 100:+.2f})")
+    print(f"z = {r['z']:.3f}, p-value = {r['p_value']:.4f}")
+    rev = revenue_test(df)
+    print(f"Revenue per user: A Rs {rev['mean_a']:.2f}, B Rs {rev['mean_b']:.2f} "
+          f"(Welch p-value {rev['p_value']:.4f})")
+    table = segment_report(df)
+    print(table.to_string())
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
