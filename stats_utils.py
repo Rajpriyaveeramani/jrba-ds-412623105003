@@ -28,10 +28,14 @@ def two_sided_p(z):
 def bonferroni(p_values):
     """Bonferroni: multiply each p-value by the number of tests, cap at 1.0, 4 decimals."""
     k = len(p_values)
-    return [round(p / k, 4) for p in p_values]
-
+    return [round(min(1.0, p * k), 4) for p in p_values]
 
 def mape(actual, forecast):
     """Mean absolute percentage error in %, 1 decimal. Skip weeks where actual is 0."""
     errors = [abs(a - f) / abs(a) for a, f in zip(actual, forecast)]
     return round(sum(errors) / len(errors) * 100, 1)
+
+# AI-assisted (Claude), checked by me
+def test_bonferroni_multiplies_and_caps():
+    assert stats_utils.bonferroni([0.0001, 0.1343, 0.0384]) == [0.0003, 0.4029, 0.1152]
+    assert stats_utils.bonferroni([0.02, 0.5]) == [0.04, 1.0]
