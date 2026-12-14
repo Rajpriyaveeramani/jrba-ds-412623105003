@@ -30,3 +30,7 @@ def test_forecast_split():
 
 
 # ---- my own tests below ----
+# ---- my own tests below ----
+# AI-assisted (Claude), checked by me
+def test_pct_change_negative():
+    assert stats_utils.pct_change(250, 200) == -20.0
