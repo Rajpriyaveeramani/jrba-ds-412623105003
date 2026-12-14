@@ -42,3 +42,9 @@ def test_sample_std_divides_by_n_minus_1():
     # AI-assisted (Claude), checked by me
 def test_proportion_ci():
     assert stats_utils.proportion_ci(48, 1200) == (0.0289, 0.0511)
+
+    # AI-assisted (Claude), checked by me
+def test_two_sided_p():
+    assert stats_utils.two_sided_p(1.96) == 0.05
+    assert stats_utils.two_sided_p(-2.896) == 0.0038
+    assert stats_utils.two_sided_p(0) == 1.0
