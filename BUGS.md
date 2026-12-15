@@ -1,0 +1,10 @@
+# Bugs fixed in stats_utils.py
+
+| # | Function | What goes wrong | Cause in the code | Fix | How I found it |
+|---|---|---|---|---|---|
+| 1 | pct_change | pct_change(250, 200) gives -25.0 instead of -20.0 | Divides by the new value instead of the old value | Changed the divisor from new to old | I wrote a test expecting -20.0, it failed with -25.0, and the docstring said the change is measured against the old value |
+| 2 | sample_std | sample_std([2, 4, 4, 4, 5, 5, 7, 9]) gives 2.0 instead of 2.138 | Divides the sum of squares by n instead of n - 1 | Changed the divisor to len(values) - 1 | My test expected 2.138 from the Check yourself table and failed, and the docstring said to divide by n - 1 |
+| 3 | proportion_ci | The confidence interval is far too narrow | The / n sits outside the square root, so the standard error is much too small | Moved / n inside math.sqrt(...) | My test expected (0.0289, 0.0511) from the Check yourself table and failed, and I compared the code with the rule sqrt(p(1-p)/n) |
+| 4 | two_sided_p | two_sided_p(1.96) gives 0.025 instead of 0.05, and negative z gives a wrong value | Only one tail is counted, and abs(z) is not used | Changed it to 2 * (1 - cdf(abs(z))) | My test with z = 1.96 failed, and the PDF says 1.96 must give 0.05 two-sided |
+| 5 | bonferroni | bonferroni([0.02, 0.5]) gives smaller values instead of [0.04, 1.0] | Divides by the number of tests instead of multiplying, and has no cap at 1.0 | Multiplied by k and used min(1.0, ...) | My test expected [0.04, 1.0] and failed, and the docstring said multiply and cap at 1.0 |
+| 6 | mape | mape([100, 0, 200], [90, 5, 230]) crashes with ZeroDivisionError | It divides by abs(a) even when the actual value is 0 | Added if a != 0 to skip those weeks | My test crashed with a traceback, and the docstring said to skip weeks where actual is 0 |
