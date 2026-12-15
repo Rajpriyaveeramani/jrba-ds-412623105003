@@ -58,4 +58,29 @@ def test_bonferroni_multiplies_and_caps():
 def test_mape_skips_zero_actuals():
     assert stats_utils.mape([100, 0, 200], [90, 5, 230]) == 12.5
 
-   
+   # AI-assisted (Claude), checked by me
+def test_kpis(orders):
+    k = analysis.kpis(orders)
+    assert k["orders"] == 1196
+    assert k["customers"] == 329
+    assert k["revenue"] == 2926610
+
+
+def test_load_raw_missing_file_raises():
+    with pytest.raises(FileNotFoundError):
+        analysis.load_raw("no_such_file.csv")
+
+
+def test_srm_check_broken_split():
+    assert abtest.srm_check(5000, 5300) == 0.0031
+
+
+def test_abtest_main_prints_users_line(capsys):
+    assert abtest.main() == 0
+    out = capsys.readouterr().out
+    assert "Users: A 12018, B 11982" in out
+
+
+def test_mae_and_mape():
+    assert forecast.mae([10, 20], [12, 17]) == 2.5
+    assert forecast.mape([100, 200], [110, 180]) == 10.0
